@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CALENDAR_IDS, calendarInternals, formatCalendarDates } from "../calendars.mjs";
+
+const {
+  bahaiNewYearDate,
+  currentBahaiDate,
+  formatBahaiDate,
+  formatIsoWeekDate,
+  formatJulianDate,
+  tehranSunset,
+} = calendarInternals;
+
+test("exposes all thirteen requested calendar systems", () => {
+  const rows = formatCalendarDates(new Date(2026, 11, 26), "en");
+  assert.deepEqual(rows.map(({ id }) => id), CALENDAR_IDS);
+  assert.ok(rows.every(({ nativeDate, nativeLabel, nativeLocale }) => (
+    nativeDate && nativeLabel && nativeLocale
+  )));
+});
+
+test("renders native-script date lines for calendars with established locales", () => {
+  const rows = new Map(formatCalendarDates(new Date(2026, 11, 26), "en").map((row) => [row.id, row]));
+  assert.match(rows.get("chinese").date, /\s\(/u);
+  assert.doesNotMatch(rows.get("chinese").date, /\s{2,}\(/u);
+  assert.match(rows.get("persian").nativeDate, /[\u0600-\u06FF]/u);
+  assert.match(rows.get("bahai").nativeDate, /[\u0600-\u06FF]/u);
+  assert.match(rows.get("islamic").nativeDate, /[\u0600-\u06FF]/u);
+  assert.match(rows.get("chinese").nativeDate, /[\u4E00-\u9FFF]/u);
+  assert.match(rows.get("jewish").nativeDate, /[\u0590-\u05FF]/u);
+  assert.match(rows.get("buddhist").nativeDate, /[\u0E00-\u0E7F]/u);
+  assert.match(rows.get("ethiopian").nativeDate, /[\u1200-\u137F]/u);
+  assert.match(rows.get("saka").nativeDate, /[\u0900-\u097F]/u);
+  assert.match(rows.get("japanese").nativeDate, /[\u3040-\u30FF\u4E00-\u9FFF]/u);
+  assert.match(rows.get("hindu").nativeDate, /[\u0900-\u097F]/u);
+  assert.match(rows.get("julian").nativeDate, /Decembris/u);
+});
+
+test("shows the requested regional Buddhist and Hindu variants", () => {
+  const rows = new Map(formatCalendarDates(new Date(2026, 11, 26), "en").map((row) => [row.id, row]));
+  assert.deepEqual(
+    rows.get("buddhist").variants.map(({ label }) => label.split(" · ")[0]),
+    ["Thailand", "Myanmar", "Sri Lanka", "Cambodia", "Laos"],
+  );
+  assert.match(rows.get("buddhist").variants[1].nativeDate, /[\u1000-\u109F]/u);
+  assert.deepEqual(
+    rows.get("hindu").variants.map(({ label }) => label.split(" · ")[0]),
+    ["Amānta", "Pūrṇimānta"],
+  );
+  assert.ok(rows.get("hindu").variants.every(({ date, nativeDate }) => date && nativeDate));
+  assert.ok(rows.get("hindu").variants.every(({ nativeDate }) => /[\u0900-\u097F]/u.test(nativeDate)));
+});
+
+test("uses the device locale when no locale is supplied", () => {
+  assert.equal(formatCalendarDates(new Date(2026, 11, 26)).length, 13);
+});
+
+test("formats Julian dates using the proleptic Julian calendar", () => {
+  assert.equal(formatJulianDate(2000, 1, 1), "December 19, 1999");
+  assert.equal(formatJulianDate(2024, 3, 1), "February 17, 2024");
+});
+
+test("formats ISO week dates across week-year boundaries", () => {
+  assert.equal(formatIsoWeekDate(2021, 1, 1), "2020-W53-5");
+  assert.equal(formatIsoWeekDate(2021, 1, 4), "2021-W01-1");
+});
+
+test("formats Badí‘ month, intercalary, and year-boundary dates", () => {
+  assert.equal(formatBahaiDate(2026, 3, 20), "1 Bahá, 183 B.E.");
+  assert.equal(formatBahaiDate(2026, 2, 25), "1 Ayyám-i-Há, 182 B.E.");
+  assert.equal(formatBahaiDate(2026, 3, 19), "19 ‘Alá’, 182 B.E.");
+  assert.equal(bahaiNewYearDate(2026).toISOString().slice(0, 10), "2026-03-20");
+  assert.equal(bahaiNewYearDate(2027).toISOString().slice(0, 10), "2027-03-21");
+});
+
+test("advances the Badí‘ date at Tehran sunset", () => {
+  const sunset = tehranSunset(2026, 3, 20);
+  assert.ok(sunset instanceof Date);
+  assert.equal(currentBahaiDate(new Date(sunset.getTime() - 60_000)).toISOString().slice(0, 10), "2026-03-20");
+  assert.equal(currentBahaiDate(new Date(sunset.getTime() + 60_000)).toISOString().slice(0, 10), "2026-03-21");
+});
+
+test("identifies invalid input rather than returning misleading dates", () => {
+  assert.throws(() => formatCalendarDates(new Date(Number.NaN)), TypeError);
+});
