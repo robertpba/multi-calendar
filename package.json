@@ -1,0 +1,17 @@
+{
+  "name": "multi-calendar-pwa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild app.mjs --bundle --format=esm --platform=browser --legal-comments=inline --outfile=app.bundle.js",
+    "test": "sh -c 'trap \"rm -f node_modules/.calendar-tests.mjs\" EXIT; esbuild test/calendars.test.mjs --bundle --platform=node --format=esm --outfile=node_modules/.calendar-tests.mjs && node --test node_modules/.calendar-tests.mjs'"
+  },
+  "dependencies": {
+    "@ishubhamx/panchangam-js": "4.0.0",
+    "astronomy-engine": "2.1.19",
+    "myanmar-calendar": "1.1.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
