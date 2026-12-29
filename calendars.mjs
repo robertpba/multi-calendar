@@ -243,10 +243,10 @@ function ordinal(value) {
 }
 
 function describeBahaiCycles(year) {
-  const yearInVahid = (year % 19) + 1;
+  const yearInVahid = ((year - 1) % 19) + 1;
   const vahid = Math.floor(((year - 1) % 361) / 19) + 1;
   const kull = Math.floor((year - 1) / 361) + 1;
-  const yearName = bahaiCycleYearNames[year % 19];
+  const yearName = bahaiCycleYearNames[yearInVahid - 1];
   return `${year}\u00a0BE is the ${ordinal(yearInVahid)} year (${yearName}) of the ${ordinal(vahid)} Váḥid of the ${ordinal(kull)} Kull-i-S͟hayʼ`;
 }
 

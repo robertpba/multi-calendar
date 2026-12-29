@@ -22167,10 +22167,10 @@ function ordinal(value) {
   return `${value}${suffix}`;
 }
 function describeBahaiCycles(year) {
-  const yearInVahid = year % 19 + 1;
+  const yearInVahid = (year - 1) % 19 + 1;
   const vahid = Math.floor((year - 1) % 361 / 19) + 1;
   const kull = Math.floor((year - 1) / 361) + 1;
-  const yearName = bahaiCycleYearNames[year % 19];
+  const yearName = bahaiCycleYearNames[yearInVahid - 1];
   return `${year}\xA0BE is the ${ordinal(yearInVahid)} year (${yearName}) of the ${ordinal(vahid)} V\xE1\u1E25id of the ${ordinal(kull)} Kull-i-S\u035Fhay\u02BC`;
 }
 function makeVariant(label, date, nativeDate, nativeLocale, nativeLabel, detail) {

@@ -100,8 +100,18 @@ test("shows the current Badí‘ year and cycle names in the card footnote", () 
     .find(({ id }) => id === "bahai");
   assert.equal(
     bahai.detail,
-    "183\u00a0BE is the 13th year (Aḥad) of the 10th Váḥid of the 1st Kull-i-S͟hayʼ",
+    "183\u00a0BE is the 12th year (Javáb) of the 10th Váḥid of the 1st Kull-i-S͟hayʼ",
   );
+
+  const cycleStarts = [
+    [2024, 3, 20, "181\u00a0BE is the 10th year (Ḥubb) of the 10th Váḥid of the 1st Kull-i-S͟hayʼ"],
+    [2026, 3, 21, "183\u00a0BE is the 12th year (Javáb) of the 10th Váḥid of the 1st Kull-i-S͟hayʼ"],
+  ];
+  for (const [year, month, day, expected] of cycleStarts) {
+    const row = formatCalendarDates(new Date(year, month - 1, day, 12), "en")
+      .find(({ id }) => id === "bahai");
+    assert.equal(row.detail, expected);
+  }
 });
 
 test("advances the Badí‘ date at Tehran sunset", () => {
