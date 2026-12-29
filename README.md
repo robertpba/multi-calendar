@@ -8,7 +8,7 @@ A lightweight, installable Progressive Web App that shows today's local date in 
 | --- | --- |
 | Gregorian, Chinese, Persian, Jewish, Buddhist, Ethiopian, Indian National (Saka), Japanese era | Browser `Intl.DateTimeFormat` calendar support |
 | Islamic | Browser `Intl.DateTimeFormat`, preferring Umm al-Qura; other Islamic traditions can differ |
-| Bahá’í (Badí‘) | Tehran equinox date is selected by its nearest midnight; calendar days begin at sunset |
+| Bahá’í (Badí‘) | Tehran equinox date is selected by its nearest midnight; sunset-based dates include Váḥid and Kull-i-S͟hayʼ cycle information |
 | Julian | Proleptic Julian conversion |
 | ISO week date | ISO 8601 week-year, week, and weekday |
 | Buddhist | Thai civil, Myanmar lunisolar, and Sri Lankan, Cambodian, and Lao civil Buddhist Era forms |

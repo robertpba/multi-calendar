@@ -66,15 +66,42 @@ test("formats ISO week dates across week-year boundaries", () => {
 });
 
 test("formats Badí‘ month, intercalary, and year-boundary dates", () => {
-  assert.equal(formatBahaiDate(2026, 3, 21), "1 Bahá, 183 B.E.");
-  assert.equal(formatBahaiDate(2026, 2, 26), "1 Ayyám-i-Há, 182 B.E.");
-  assert.equal(formatBahaiDate(2026, 3, 20), "19 ‘Alá’, 182 B.E.");
+  assert.equal(formatBahaiDate(2026, 3, 21), "Jalál, 1 Bahá 183 B.E.");
+  assert.equal(formatBahaiDate(2026, 2, 26), "Istijlál, 1 Ayyám-i-Há 182 B.E.");
+  assert.equal(formatBahaiDate(2026, 3, 20), "Istiqlál, 19 ‘Alá’ 182 B.E.");
   assert.equal(bahaiNewYearDate(2024).toISOString().slice(0, 10), "2024-03-20");
   assert.equal(bahaiNewYearDate(2025).toISOString().slice(0, 10), "2025-03-21");
   assert.equal(bahaiNewYearDate(2026).toISOString().slice(0, 10), "2026-03-21");
   assert.equal(bahaiNewYearDate(2027).toISOString().slice(0, 10), "2027-03-21");
   assert.equal(bahaiNewYearDate(2029).toISOString().slice(0, 10), "2029-03-20");
   assert.equal(bahaiNewYearDate(2030).toISOString().slice(0, 10), "2030-03-21");
+});
+
+test("formats Badí‘ weekdays with English and Persian names", () => {
+  assert.equal(
+    formatBahaiDate(2026, 12, 29),
+    "Fiḍál, 18 Masá’il 183 B.E.",
+  );
+  assert.equal(
+    formatBahaiDate(2026, 12, 29, "fa-IR"),
+    "فضال، ۱۸ مَسائل ۱۸۳ بهائی",
+  );
+  assert.deepEqual(
+    Array.from({ length: 7 }, (_, offset) => {
+      const date = new Date(Date.UTC(2026, 11, 26 + offset));
+      return formatBahaiDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()).split(",")[0];
+    }),
+    ["Jalál", "Jamál", "Kamál", "Fiḍál", "ʻIdál", "Istijlál", "Istiqlál"],
+  );
+});
+
+test("shows the current Badí‘ year and cycle names in the card footnote", () => {
+  const bahai = formatCalendarDates(new Date(2026, 11, 29, 12), "en")
+    .find(({ id }) => id === "bahai");
+  assert.equal(
+    bahai.detail,
+    "183\u00a0BE is the 13th year (Aḥad) of the 10th Váḥid of the 1st Kull-i-S͟hayʼ",
+  );
 });
 
 test("advances the Badí‘ date at Tehran sunset", () => {
@@ -86,11 +113,11 @@ test("advances the Badí‘ date at Tehran sunset", () => {
   assert.equal(afterSunset.toISOString().slice(0, 10), "2026-03-21");
   assert.equal(
     formatBahaiDate(beforeSunset.getUTCFullYear(), beforeSunset.getUTCMonth() + 1, beforeSunset.getUTCDate()),
-    "19 ‘Alá’, 182 B.E.",
+    "Istiqlál, 19 ‘Alá’ 182 B.E.",
   );
   assert.equal(
     formatBahaiDate(afterSunset.getUTCFullYear(), afterSunset.getUTCMonth() + 1, afterSunset.getUTCDate()),
-    "1 Bahá, 183 B.E.",
+    "Jalál, 1 Bahá 183 B.E.",
   );
 });
 

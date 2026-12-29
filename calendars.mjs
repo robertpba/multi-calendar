@@ -8,6 +8,11 @@ const TEHRAN_OBSERVER = new Astronomy.Observer(35.6892, 51.389, 1100);
 const INDIA_OBSERVER = new Observer(28.6139, 77.209, 216);
 const bahaiNewYearDates = new Map();
 const tehranSunsets = new Map();
+const bahaiCycleYearNames = [
+  "Alif", "Bá’", "Ab", "Dál", "Báb", "Váv", "Abad", "Jád", "Bahá",
+  "Ḥubb", "Bahháj", "Javáb", "Aḥad", "Vahháb", "Vidád", "Badíʿ", "Bahí",
+  "Abhá", "Váḥid",
+];
 
 export const CALENDAR_IDS = Object.freeze([
   "gregorian",
@@ -197,29 +202,52 @@ function formatBahaiDate(year, month, day, locale = "en") {
   ];
   const persianMonthNames = [
     "بهاء", "جلال", "جمال", "عظمت", "نور", "رحمت", "کلمات", "کمال",
-    "اسماء", "عزة", "مشیت", "علم", "قدرت", "قول", "مسائل", "شرف",
+    "اسماء", "عزة", "مشیت", "علم", "قدرت", "قول", "مَسائل", "شرف",
     "سلطان", "ملک", "علاء",
   ];
+  const englishWeekdayNames = [
+    "Jamál", "Kamál", "Fiḍál", "ʻIdál", "Istijlál", "Istiqlál", "Jalál",
+  ];
+  const persianWeekdayNames = [
+    "جمال", "کمال", "فضال", "عدال", "استجلال", "استقلال", "جلال",
+  ];
   const persianNumber = (value) => new Intl.NumberFormat(locale, { useGrouping: false }).format(value);
+  const weekday = currentDate.getUTCDay();
 
   if (dayOfYear <= 342) {
     const monthNumber = Math.floor((dayOfYear - 1) / 19) + 1;
     const dayNumber = ((dayOfYear - 1) % 19) + 1;
     if (locale.startsWith("fa")) {
-      return `${persianNumber(dayNumber)} ${persianMonthNames[monthNumber - 1]}، ${persianNumber(yearNumber)} ب.ه.`;
+      return `${persianWeekdayNames[weekday]}، ${persianNumber(dayNumber)} ${persianMonthNames[monthNumber - 1]} ${persianNumber(yearNumber)} بهائی`;
     }
-    return `${dayNumber} ${monthNames[monthNumber - 1]}, ${yearNumber} B.E.`;
+    return `${englishWeekdayNames[weekday]}, ${dayNumber} ${monthNames[monthNumber - 1]} ${yearNumber} B.E.`;
   }
   if (dayOfYear <= 342 + intercalaryDays) {
     if (locale.startsWith("fa")) {
-      return `${persianNumber(dayOfYear - 342)} ایام هاء، ${persianNumber(yearNumber)} ب.ه.`;
+      return `${persianWeekdayNames[weekday]}، ${persianNumber(dayOfYear - 342)} ایام هاء ${persianNumber(yearNumber)} بهائی`;
     }
-    return `${dayOfYear - 342} Ayyám-i-Há, ${yearNumber} B.E.`;
+    return `${englishWeekdayNames[weekday]}, ${dayOfYear - 342} Ayyám-i-Há ${yearNumber} B.E.`;
   }
   if (locale.startsWith("fa")) {
-    return `${persianNumber(dayOfYear - 342 - intercalaryDays)} علاء، ${persianNumber(yearNumber)} ب.ه.`;
+    return `${persianWeekdayNames[weekday]}، ${persianNumber(dayOfYear - 342 - intercalaryDays)} علاء ${persianNumber(yearNumber)} بهائی`;
   }
-  return `${dayOfYear - 342 - intercalaryDays} ‘Alá’, ${yearNumber} B.E.`;
+  return `${englishWeekdayNames[weekday]}, ${dayOfYear - 342 - intercalaryDays} ‘Alá’ ${yearNumber} B.E.`;
+}
+
+function ordinal(value) {
+  const remainder = value % 100;
+  const suffix = remainder >= 11 && remainder <= 13
+    ? "th"
+    : ({ 1: "st", 2: "nd", 3: "rd" }[value % 10] ?? "th");
+  return `${value}${suffix}`;
+}
+
+function describeBahaiCycles(year) {
+  const yearInVahid = (year % 19) + 1;
+  const vahid = Math.floor(((year - 1) % 361) / 19) + 1;
+  const kull = Math.floor((year - 1) / 361) + 1;
+  const yearName = bahaiCycleYearNames[year % 19];
+  return `${year}\u00a0BE is the ${ordinal(yearInVahid)} year (${yearName}) of the ${ordinal(vahid)} Váḥid of the ${ordinal(kull)} Kull-i-S͟hayʼ`;
 }
 
 function makeVariant(label, date, nativeDate, nativeLocale, nativeLabel, detail) {
@@ -302,7 +330,7 @@ export function formatCalendarDates(date = new Date(), locale = undefined) {
     "bahai",
     "Bahá’í (Badí‘)",
     formatBahaiDate(bahaiYear, bahaiMonth, bahaiDay),
-    "Naw-Rúz follows the vernal equinox and sunset in Tehran, Iran.",
+    describeBahaiCycles(bahaiYear - 1843),
     formatBahaiDate(bahaiYear, bahaiMonth, bahaiDay, "fa-IR"),
     "fa-IR",
     "فارسی",
