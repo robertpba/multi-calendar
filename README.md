@@ -8,7 +8,7 @@ A lightweight, installable Progressive Web App that shows today's local date in 
 | --- | --- |
 | Gregorian, Chinese, Persian, Jewish, Buddhist, Ethiopian, Indian National (Saka), Japanese era | Browser `Intl.DateTimeFormat` calendar support |
 | Islamic | Browser `Intl.DateTimeFormat`, preferring Umm al-Qura; other Islamic traditions can differ |
-| Bahá’í (Badí‘) | Astronomical vernal equinox and sunset in Tehran determine Naw-Rúz |
+| Bahá’í (Badí‘) | Tehran equinox date is selected by its nearest midnight; calendar days begin at sunset |
 | Julian | Proleptic Julian conversion |
 | ISO week date | ISO 8601 week-year, week, and weekday |
 | Buddhist | Thai civil, Myanmar lunisolar, and Sri Lankan, Cambodian, and Lao civil Buddhist Era forms |
@@ -16,7 +16,7 @@ A lightweight, installable Progressive Web App that shows today's local date in 
 
 The browser determines which `Intl` calendars and native locales are available. If a calendar or locale is missing, the app says so rather than presenting a Gregorian date as a conversion. Native renderings include Chinese, Farsi, Arabic, Hebrew, Thai, Burmese, Sinhala, Khmer, Lao, Amharic, Hindi, Japanese, and Latin.
 
-Badí‘ dates use the equinox in Tehran and the sunset that determines the official Naw-Rúz day. Hindu dates use Drik sunrise-based calculations at New Delhi, chosen as the reference for the requested India variant; exact Pañcāṅga observance can differ by location. The Buddhist civil forms show the Buddhist Era over Gregorian month/day; they do not calculate Sri Lankan, Cambodian, or Lao lunisolar observances. Islamic dates use Umm al-Qura when available and can differ in other traditions.
+Badí‘ Naw-Rúz uses the Tehran civil date whose midnight is nearest the vernal equinox (equivalent to a local-noon cutoff); the Badí‘ day itself begins at Tehran sunset. Hindu dates use Drik sunrise-based calculations at New Delhi, chosen as the reference for the requested India variant; exact Pañcāṅga observance can differ by location. The Buddhist civil forms show the Buddhist Era over Gregorian month/day; they do not calculate Sri Lankan, Cambodian, or Lao lunisolar observances. Islamic dates use Umm al-Qura when available and can differ in other traditions.
 
 ## Run locally
 

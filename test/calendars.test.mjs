@@ -66,18 +66,32 @@ test("formats ISO week dates across week-year boundaries", () => {
 });
 
 test("formats Badí‘ month, intercalary, and year-boundary dates", () => {
-  assert.equal(formatBahaiDate(2026, 3, 20), "1 Bahá, 183 B.E.");
-  assert.equal(formatBahaiDate(2026, 2, 25), "1 Ayyám-i-Há, 182 B.E.");
-  assert.equal(formatBahaiDate(2026, 3, 19), "19 ‘Alá’, 182 B.E.");
-  assert.equal(bahaiNewYearDate(2026).toISOString().slice(0, 10), "2026-03-20");
+  assert.equal(formatBahaiDate(2026, 3, 21), "1 Bahá, 183 B.E.");
+  assert.equal(formatBahaiDate(2026, 2, 26), "1 Ayyám-i-Há, 182 B.E.");
+  assert.equal(formatBahaiDate(2026, 3, 20), "19 ‘Alá’, 182 B.E.");
+  assert.equal(bahaiNewYearDate(2024).toISOString().slice(0, 10), "2024-03-20");
+  assert.equal(bahaiNewYearDate(2025).toISOString().slice(0, 10), "2025-03-21");
+  assert.equal(bahaiNewYearDate(2026).toISOString().slice(0, 10), "2026-03-21");
   assert.equal(bahaiNewYearDate(2027).toISOString().slice(0, 10), "2027-03-21");
+  assert.equal(bahaiNewYearDate(2029).toISOString().slice(0, 10), "2029-03-20");
+  assert.equal(bahaiNewYearDate(2030).toISOString().slice(0, 10), "2030-03-21");
 });
 
 test("advances the Badí‘ date at Tehran sunset", () => {
   const sunset = tehranSunset(2026, 3, 20);
   assert.ok(sunset instanceof Date);
-  assert.equal(currentBahaiDate(new Date(sunset.getTime() - 60_000)).toISOString().slice(0, 10), "2026-03-20");
-  assert.equal(currentBahaiDate(new Date(sunset.getTime() + 60_000)).toISOString().slice(0, 10), "2026-03-21");
+  const beforeSunset = currentBahaiDate(new Date(sunset.getTime() - 60_000));
+  const afterSunset = currentBahaiDate(new Date(sunset.getTime() + 60_000));
+  assert.equal(beforeSunset.toISOString().slice(0, 10), "2026-03-20");
+  assert.equal(afterSunset.toISOString().slice(0, 10), "2026-03-21");
+  assert.equal(
+    formatBahaiDate(beforeSunset.getUTCFullYear(), beforeSunset.getUTCMonth() + 1, beforeSunset.getUTCDate()),
+    "19 ‘Alá’, 182 B.E.",
+  );
+  assert.equal(
+    formatBahaiDate(afterSunset.getUTCFullYear(), afterSunset.getUTCMonth() + 1, afterSunset.getUTCDate()),
+    "1 Bahá, 183 B.E.",
+  );
 });
 
 test("identifies invalid input rather than returning misleading dates", () => {
