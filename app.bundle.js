@@ -21940,6 +21940,25 @@ function zonedDateParts(date, timeZone) {
     parts.filter((part) => part.type !== "literal").map(({ type, value }) => [type, Number(value)])
   );
 }
+function zonedMidnight(year, month, day, timeZone) {
+  const target = utcDate(year, month, day).getTime();
+  let timestamp = target;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const parts = zonedDateParts(new Date(timestamp), timeZone);
+    const represented = Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      parts.second
+    );
+    const correction = target - represented;
+    timestamp += correction;
+    if (correction === 0) break;
+  }
+  return new Date(timestamp);
+}
 function tehranSunset(year, month, day) {
   const key = `${year}-${month}-${day}`;
   if (tehranSunsets.has(key)) return tehranSunsets.get(key);
@@ -21959,10 +21978,19 @@ function bahaiNewYearDate(year) {
   const equinox = SearchSunLongitude(0, utcDate(year, 3, 18), 5);
   if (!equinox) throw new RangeError(`Could not calculate the ${year} vernal equinox`);
   const parts = zonedDateParts(equinox.date, TEHRAN_TIME_ZONE);
-  const sunset = tehranSunset(parts.year, parts.month, parts.day);
-  if (!sunset) throw new RangeError(`Could not calculate Tehran sunset for ${year} Naw-R\xFAz`);
+  const dayStart = zonedMidnight(parts.year, parts.month, parts.day, TEHRAN_TIME_ZONE);
+  const nextDay = utcDate(parts.year, parts.month, parts.day);
+  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+  const nextDayStart = zonedMidnight(
+    nextDay.getUTCFullYear(),
+    nextDay.getUTCMonth() + 1,
+    nextDay.getUTCDate(),
+    TEHRAN_TIME_ZONE
+  );
   const date = utcDate(parts.year, parts.month, parts.day);
-  if (equinox.date >= sunset) date.setUTCDate(date.getUTCDate() + 1);
+  if (equinox.date.getTime() - dayStart.getTime() >= nextDayStart.getTime() - equinox.date.getTime()) {
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
   bahaiNewYearDates.set(year, date.getTime());
   return date;
 }
