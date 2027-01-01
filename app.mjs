@@ -28,12 +28,12 @@ function setTheme(theme) {
 
 function renderCalendars(now = new Date()) {
   const locale = navigator.language || "en";
-  dateElement.textContent = new Intl.DateTimeFormat(locale, {
+  dateElement.textContent = `${new Intl.DateTimeFormat(locale, {
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric",
-  }).format(now);
+  }).format(now)} · Gregorian · AD`;
   noteElement.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
 
   const fragment = document.createDocumentFragment();

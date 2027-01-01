@@ -21902,10 +21902,10 @@ var bahaiCycleYearNames = [
   "V\xE1\u1E25id"
 ];
 var CALENDAR_IDS = Object.freeze([
-  "gregorian",
-  "chinese",
   "persian",
   "bahai",
+  "chinese",
+  "taiwanese",
   "islamic",
   "jewish",
   "buddhist",
@@ -21945,6 +21945,55 @@ function formatIntlDate(date, calendars, locale) {
     }
   }
   return null;
+}
+function formatWeekdayDate(date, calendar, locale, eraOverride = null) {
+  const formatter = new Intl.DateTimeFormat(locale, {
+    calendar,
+    day: "numeric",
+    era: "short",
+    month: "long",
+    weekday: "long",
+    year: "numeric"
+  });
+  const parts = formatter.formatToParts(date);
+  const value = (type) => parts.find((part) => part.type === type)?.value ?? "";
+  const dayIndex = parts.findIndex((part) => part.type === "day");
+  const dayLiteral = (parts.slice(dayIndex + 1).find((part) => part.type === "literal")?.value ?? " ").replace(/,/g, "");
+  const weekday = value("weekday");
+  const era2 = eraOverride ?? value("era");
+  const separator = locale.startsWith("fa") || locale.startsWith("ar") ? "\u060C" : ",";
+  return `${weekday}${separator} ${value("day")}${dayLiteral}${value("month")} ${value("year")} ${era2}`.trim();
+}
+function formatChineseDay(day) {
+  const digits = ["\u3007", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D", "\u4E03", "\u516B", "\u4E5D"];
+  if (day <= 10) return day === 10 ? "\u5341" : digits[day];
+  if (day < 20) return `\u5341${digits[day % 10]}`;
+  if (day === 20) return "\u4E8C\u5341";
+  if (day < 30) return `\u4E8C\u5341${digits[day % 10]}`;
+  return "\u4E09\u5341";
+}
+function formatChineseCalendarDate(date) {
+  const parts = new Intl.DateTimeFormat("zh-CN", {
+    calendar: "chinese",
+    day: "numeric",
+    month: "long",
+    weekday: "long",
+    year: "numeric"
+  }).formatToParts(date);
+  const value = (type) => parts.find((part) => part.type === type)?.value ?? "";
+  const day = Number(value("day"));
+  return `${value("relatedYear")}${value("yearName")}\u5E74${value("month")}${formatChineseDay(day)}\u65E5\uFF0C${value("weekday")}`;
+}
+function formatTaiwaneseDate(date) {
+  const parts = new Intl.DateTimeFormat("zh-TW", {
+    calendar: "roc",
+    day: "numeric",
+    month: "numeric",
+    weekday: "long",
+    year: "numeric"
+  }).formatToParts(date);
+  const value = (type) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${value("era")}${value("year")}\u5E74${value("month")}\u6708${value("day")}\u65E5\uFF0C${value("weekday")}`;
 }
 function zonedDateParts(date, timeZone) {
   const parts = new Intl.DateTimeFormat("en", {
@@ -22072,9 +22121,13 @@ function formatIsoWeekDate(year, month, day) {
   const week = Math.ceil(dayOfYear(weekYear, date.getUTCMonth() + 1, date.getUTCDate()) / 7);
   return `${weekYear}-W${String(week).padStart(2, "0")}-${weekday}`;
 }
+function bahaiStartYear(year, month, day) {
+  const currentDate = utcDate(year, month, day);
+  return currentDate >= bahaiNewYearDate(year) ? year : year - 1;
+}
 function formatBahaiDate(year, month, day, locale = "en") {
   const currentDate = utcDate(year, month, day);
-  const startYear = currentDate >= bahaiNewYearDate(year) ? year : year - 1;
+  const startYear = bahaiStartYear(year, month, day);
   const start = bahaiNewYearDate(startYear);
   const nextStart = bahaiNewYearDate(startYear + 1);
   const dayOfYear2 = Math.floor((currentDate - start) / DAY_MS) + 1;
@@ -22214,38 +22267,83 @@ function formatCalendarDates(date = /* @__PURE__ */ new Date(), locale = void 0)
   const bahaiYear = bahaiCurrentDate.getUTCFullYear();
   const bahaiMonth = bahaiCurrentDate.getUTCMonth() + 1;
   const bahaiDay = bahaiCurrentDate.getUTCDate();
-  const intlCalendars = [
-    ["gregorian", "Gregorian", ["gregory"], "Civil calendar", deviceLocale, "Local language"],
-    ["chinese", "Chinese", ["chinese"], "Traditional lunisolar calendar", "zh-CN", "\u7B80\u4F53\u4E2D\u6587"],
-    ["persian", "Persian", ["persian"], "Solar Hijri calendar", "fa-IR", "\u0641\u0627\u0631\u0633\u06CC"],
-    ["islamic", "Islamic", ["islamic-umalqura", "islamic-civil"], "Umm al-Qura; dates may differ in other Islamic traditions", "ar-SA-u-nu-arab", "\u0627\u0644\u0639\u0631\u0628\u064A\u0629"],
-    ["jewish", "Jewish", ["hebrew"], "Hebrew calendar", "he-IL", "\u05E2\u05D1\u05E8\u05D9\u05EA"],
+  const bahaiStartYearValue = bahaiStartYear(bahaiYear, bahaiMonth, bahaiDay);
+  const persianRow = makeRow(
+    "persian",
+    "Persian",
+    formatWeekdayDate(date, "persian", "en", "SH"),
+    "Solar Hijri calendar",
+    formatWeekdayDate(date, "persian", "fa-IR"),
+    "fa-IR",
+    "\u0641\u0627\u0631\u0633\u06CC"
+  );
+  const bahaiRow = makeRow(
+    "bahai",
+    "Bah\xE1\u2019\xED (Bad\xED\u2018)",
+    formatBahaiDate(bahaiYear, bahaiMonth, bahaiDay),
+    describeBahaiCycles(bahaiStartYearValue - 1843),
+    formatBahaiDate(bahaiYear, bahaiMonth, bahaiDay, "fa-IR"),
+    "fa-IR",
+    "\u0641\u0627\u0631\u0633\u06CC"
+  );
+  const chineseResult = formatIntlDate(date, ["chinese"], "en");
+  const chineseRow = makeRow(
+    "chinese",
+    "Chinese",
+    chineseResult?.formatted ?? "Not available in this browser",
+    "Traditional lunisolar calendar",
+    formatChineseCalendarDate(date),
+    "zh-CN",
+    "\u7B80\u4F53\u4E2D\u6587"
+  );
+  const taiwaneseResult = formatIntlDate(date, ["roc"], "en");
+  const taiwaneseRow = makeRow(
+    "taiwanese",
+    "Taiwanese (Minguo)",
+    taiwaneseResult?.formatted ?? "Not available in this browser",
+    "Republic of China calendar",
+    formatTaiwaneseDate(date),
+    "zh-TW",
+    "\u7E41\u9AD4\u4E2D\u6587"
+  );
+  const islamicResult = formatIntlDate(date, ["islamic-umalqura", "islamic-civil"], "en");
+  const islamicCalendar = islamicResult?.calendar;
+  const islamicRow = makeRow(
+    "islamic",
+    "Islamic",
+    formatWeekdayDate(date, islamicCalendar ?? "islamic-umalqura", "en"),
+    islamicCalendar === "islamic-civil" ? "Islamic civil calendar; dates may differ in other Islamic traditions" : "Umm al-Qura; dates may differ in other Islamic traditions",
+    formatWeekdayDate(date, islamicCalendar ?? "islamic-umalqura", "ar-SA-u-nu-arab"),
+    "ar-SA-u-nu-arab",
+    "\u0627\u0644\u0639\u0631\u0628\u064A\u0629"
+  );
+  const jewishRow = makeRow(
+    "jewish",
+    "Jewish",
+    formatWeekdayDate(date, "hebrew", "en"),
+    "Hebrew calendar",
+    formatWeekdayDate(date, "hebrew", "he-IL"),
+    "he-IL",
+    "\u05E2\u05D1\u05E8\u05D9\u05EA"
+  );
+  const intlCalendarRows = [
     ["ethiopian", "Ethiopian", ["ethiopic"], "Ethiopian calendar", "am-ET", "\u12A0\u121B\u122D\u129B"],
     ["saka", "Indian National (Saka)", ["indian"], "Indian National calendar", "hi-IN", "\u0939\u093F\u0928\u094D\u0926\u0940"],
     ["japanese", "Japanese era", ["japanese"], "Japanese era year", "ja-JP", "\u65E5\u672C\u8A9E"]
-  ];
-  const rows = intlCalendars.map(([id, label, calendars, detail, nativeLocale, nativeLabel]) => {
+  ].map(([id, label, calendars, detail, nativeLocale, nativeLabel]) => {
     const result = formatIntlDate(date, calendars, "en");
     const nativeResult = formatIntlDate(date, calendars, nativeLocale);
     return makeRow(
       id,
       label,
       result?.formatted ?? "Not available in this browser",
-      result ? id === "islamic" && result.calendar === "islamic-civil" ? "Islamic civil calendar; dates may differ in other Islamic traditions" : detail : `This browser does not provide the ${label} calendar through Intl.`,
+      result ? detail : `This browser does not provide the ${label} calendar through Intl.`,
       nativeResult?.formatted ?? "Native format unavailable",
       nativeResult?.locale ?? nativeLocale,
       nativeLabel
     );
   });
-  rows.splice(3, 0, makeRow(
-    "bahai",
-    "Bah\xE1\u2019\xED (Bad\xED\u2018)",
-    formatBahaiDate(bahaiYear, bahaiMonth, bahaiDay),
-    describeBahaiCycles(bahaiYear - 1843),
-    formatBahaiDate(bahaiYear, bahaiMonth, bahaiDay, "fa-IR"),
-    "fa-IR",
-    "\u0641\u0627\u0631\u0633\u06CC"
-  ));
+  const rows = [persianRow, bahaiRow, chineseRow, taiwaneseRow, islamicRow, jewishRow, ...intlCalendarRows];
   const buddhistVariants = [
     makeVariant(
       "Thailand \xB7 Buddhist Era (civil)",
@@ -22375,12 +22473,12 @@ function setTheme(theme) {
 }
 function renderCalendars(now = /* @__PURE__ */ new Date()) {
   const locale = navigator.language || "en";
-  dateElement.textContent = new Intl.DateTimeFormat(locale, {
+  dateElement.textContent = `${new Intl.DateTimeFormat(locale, {
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric"
-  }).format(now);
+  }).format(now)} \xB7 Gregorian \xB7 AD`;
   noteElement.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
   const fragment = document.createDocumentFragment();
   for (const calendar of formatCalendarDates(now, locale)) {
