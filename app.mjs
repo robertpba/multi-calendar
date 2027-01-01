@@ -33,7 +33,7 @@ function renderCalendars(now = new Date()) {
     year: "numeric",
     month: "long",
     day: "numeric",
-  }).format(now)} · Gregorian · AD`;
+  }).format(now)} · AD`;
   noteElement.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
 
   const fragment = document.createDocumentFragment();

@@ -15,8 +15,8 @@ const bahaiCycleYearNames = [
 ];
 
 export const CALENDAR_IDS = Object.freeze([
-  "persian",
   "bahai",
+  "persian",
   "chinese",
   "taiwanese",
   "islamic",
@@ -93,6 +93,22 @@ function formatChineseDay(day) {
   if (day === 20) return "二十";
   if (day < 30) return `二十${digits[day % 10]}`;
   return "三十";
+}
+
+function formatEnglishWeekdayDayMonth(date, calendar) {
+  const parts = new Intl.DateTimeFormat("en", {
+    calendar,
+    day: "numeric",
+    era: "short",
+    month: "long",
+    weekday: "long",
+    year: "numeric",
+  }).formatToParts(date);
+  const value = (type) => parts.find((part) => part.type === type)?.value ?? "";
+  const year = value("relatedYear") || value("year");
+  const yearName = value("yearName");
+  const era = value("era");
+  return `${value("weekday")}, ${value("day")} ${value("month")}, ${year}${yearName ? ` (${yearName})` : ""}${era ? ` ${era}` : ""}`;
 }
 
 function formatChineseCalendarDate(date) {
@@ -379,7 +395,7 @@ export function formatCalendarDates(date = new Date(), locale = undefined) {
   const chineseRow = makeRow(
     "chinese",
     "Chinese",
-    chineseResult?.formatted ?? "Not available in this browser",
+    chineseResult ? formatEnglishWeekdayDayMonth(date, "chinese") : "Not available in this browser",
     "Traditional lunisolar calendar",
     formatChineseCalendarDate(date),
     "zh-CN",
@@ -389,7 +405,7 @@ export function formatCalendarDates(date = new Date(), locale = undefined) {
   const taiwaneseRow = makeRow(
     "taiwanese",
     "Taiwanese (Minguo)",
-    taiwaneseResult?.formatted ?? "Not available in this browser",
+    taiwaneseResult ? formatEnglishWeekdayDayMonth(date, "roc") : "Not available in this browser",
     "Republic of China calendar",
     formatTaiwaneseDate(date),
     "zh-TW",
@@ -434,7 +450,7 @@ export function formatCalendarDates(date = new Date(), locale = undefined) {
       nativeLabel,
     );
   });
-  const rows = [persianRow, bahaiRow, chineseRow, taiwaneseRow, islamicRow, jewishRow, ...intlCalendarRows];
+  const rows = [bahaiRow, persianRow, chineseRow, taiwaneseRow, islamicRow, jewishRow, ...intlCalendarRows];
   const buddhistVariants = [
     makeVariant(
       "Thailand · Buddhist Era (civil)",

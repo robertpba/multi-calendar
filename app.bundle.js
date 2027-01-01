@@ -21902,8 +21902,8 @@ var bahaiCycleYearNames = [
   "V\xE1\u1E25id"
 ];
 var CALENDAR_IDS = Object.freeze([
-  "persian",
   "bahai",
+  "persian",
   "chinese",
   "taiwanese",
   "islamic",
@@ -21971,6 +21971,21 @@ function formatChineseDay(day) {
   if (day === 20) return "\u4E8C\u5341";
   if (day < 30) return `\u4E8C\u5341${digits[day % 10]}`;
   return "\u4E09\u5341";
+}
+function formatEnglishWeekdayDayMonth(date, calendar) {
+  const parts = new Intl.DateTimeFormat("en", {
+    calendar,
+    day: "numeric",
+    era: "short",
+    month: "long",
+    weekday: "long",
+    year: "numeric"
+  }).formatToParts(date);
+  const value = (type) => parts.find((part) => part.type === type)?.value ?? "";
+  const year = value("relatedYear") || value("year");
+  const yearName = value("yearName");
+  const era2 = value("era");
+  return `${value("weekday")}, ${value("day")} ${value("month")}, ${year}${yearName ? ` (${yearName})` : ""}${era2 ? ` ${era2}` : ""}`;
 }
 function formatChineseCalendarDate(date) {
   const parts = new Intl.DateTimeFormat("zh-CN", {
@@ -22290,7 +22305,7 @@ function formatCalendarDates(date = /* @__PURE__ */ new Date(), locale = void 0)
   const chineseRow = makeRow(
     "chinese",
     "Chinese",
-    chineseResult?.formatted ?? "Not available in this browser",
+    chineseResult ? formatEnglishWeekdayDayMonth(date, "chinese") : "Not available in this browser",
     "Traditional lunisolar calendar",
     formatChineseCalendarDate(date),
     "zh-CN",
@@ -22300,7 +22315,7 @@ function formatCalendarDates(date = /* @__PURE__ */ new Date(), locale = void 0)
   const taiwaneseRow = makeRow(
     "taiwanese",
     "Taiwanese (Minguo)",
-    taiwaneseResult?.formatted ?? "Not available in this browser",
+    taiwaneseResult ? formatEnglishWeekdayDayMonth(date, "roc") : "Not available in this browser",
     "Republic of China calendar",
     formatTaiwaneseDate(date),
     "zh-TW",
@@ -22343,7 +22358,7 @@ function formatCalendarDates(date = /* @__PURE__ */ new Date(), locale = void 0)
       nativeLabel
     );
   });
-  const rows = [persianRow, bahaiRow, chineseRow, taiwaneseRow, islamicRow, jewishRow, ...intlCalendarRows];
+  const rows = [bahaiRow, persianRow, chineseRow, taiwaneseRow, islamicRow, jewishRow, ...intlCalendarRows];
   const buddhistVariants = [
     makeVariant(
       "Thailand \xB7 Buddhist Era (civil)",
@@ -22478,7 +22493,7 @@ function renderCalendars(now = /* @__PURE__ */ new Date()) {
     year: "numeric",
     month: "long",
     day: "numeric"
-  }).format(now)} \xB7 Gregorian \xB7 AD`;
+  }).format(now)} \xB7 AD`;
   noteElement.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
   const fragment = document.createDocumentFragment();
   for (const calendar of formatCalendarDates(now, locale)) {
