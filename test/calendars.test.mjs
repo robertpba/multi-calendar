@@ -11,9 +11,11 @@ const {
   tehranSunset,
 } = calendarInternals;
 
-test("exposes all thirteen requested calendar systems", () => {
+test("exposes thirteen calendar cards without a separate Gregorian card", () => {
   const rows = formatCalendarDates(new Date(2026, 11, 26), "en");
   assert.deepEqual(rows.map(({ id }) => id), CALENDAR_IDS);
+  assert.equal(rows.some(({ id }) => id === "gregorian"), false);
+  assert.ok(rows.some(({ id }) => id === "taiwanese"));
   assert.ok(rows.every(({ nativeDate, nativeLabel, nativeLocale }) => (
     nativeDate && nativeLabel && nativeLocale
   )));
@@ -23,6 +25,14 @@ test("renders native-script date lines for calendars with established locales", 
   const rows = new Map(formatCalendarDates(new Date(2026, 11, 26), "en").map((row) => [row.id, row]));
   assert.match(rows.get("chinese").date, /\s\(/u);
   assert.doesNotMatch(rows.get("chinese").date, /\s{2,}\(/u);
+  assert.match(rows.get("chinese").nativeDate, /年.*月.*日，星期/u);
+  assert.match(rows.get("taiwanese").nativeDate, /^民國\d+年\d+月\d+日，星期/u);
+  assert.match(rows.get("persian").date, /^[A-Z][a-z]+, \d+ \w+ \d+ SH$/u);
+  assert.match(rows.get("persian").nativeDate, /^[\u0600-\u06FF]+، \p{Number}+/u);
+  assert.match(rows.get("islamic").date, /^[A-Z][a-z]+, \d+ .+ \d+ AH$/u);
+  assert.match(rows.get("islamic").nativeDate, /^[\u0600-\u06FF]+، \p{Number}+/u);
+  assert.match(rows.get("jewish").date, /^[A-Z][a-z]+, \d+ .+ \d+ AM$/u);
+  assert.match(rows.get("jewish").nativeDate, /^יום .+, \d+ .+ \d+ AM$/u);
   assert.match(rows.get("persian").nativeDate, /[\u0600-\u06FF]/u);
   assert.match(rows.get("bahai").nativeDate, /[\u0600-\u06FF]/u);
   assert.match(rows.get("islamic").nativeDate, /[\u0600-\u06FF]/u);
@@ -34,6 +44,22 @@ test("renders native-script date lines for calendars with established locales", 
   assert.match(rows.get("japanese").nativeDate, /[\u3040-\u30FF\u4E00-\u9FFF]/u);
   assert.match(rows.get("hindu").nativeDate, /[\u0900-\u097F]/u);
   assert.match(rows.get("julian").nativeDate, /Decembris/u);
+});
+
+test("orders the Persian, Badí‘, Chinese, and Taiwanese cards as requested", () => {
+  const rows = formatCalendarDates(new Date(2027, 0, 1, 12), "en");
+  assert.deepEqual(rows.slice(0, 4).map(({ id }) => id), [
+    "persian", "bahai", "chinese", "taiwanese",
+  ]);
+  assert.equal(rows[0].date, "Friday, 11 Dey 1405 SH");
+  assert.equal(rows[1].date.startsWith("Istiqlál"), true);
+  assert.equal(rows[0].nativeDate, "جمعه، ۱۱ دی ۱۴۰۵ ه‍.ش.");
+  assert.equal(rows[2].nativeDate, "2026丙午年十一月二十四日，星期五");
+  assert.equal(rows[3].nativeDate, "民國116年1月1日，星期五");
+  assert.equal(rows.find(({ id }) => id === "islamic").date, "Friday, 23 Rajab 1448 AH");
+  assert.equal(rows.find(({ id }) => id === "islamic").nativeDate, "الجمعة، ٢٣ رجب ١٤٤٨ هـ");
+  assert.equal(rows.find(({ id }) => id === "jewish").date, "Friday, 22 Tevet 5787 AM");
+  assert.equal(rows.find(({ id }) => id === "jewish").nativeDate, "יום שישי, 22 בטבת 5787 AM");
 });
 
 test("shows the requested regional Buddhist and Hindu variants", () => {
@@ -100,6 +126,14 @@ test("shows the current Badí‘ year and cycle names in the card footnote", () 
     .find(({ id }) => id === "bahai");
   assert.equal(
     bahai.detail,
+    "183\u00a0BE is the 12th year (Javáb) of the 10th Váḥid of the 1st Kull-i-S͟hayʼ",
+  );
+
+  const january = formatCalendarDates(new Date(2027, 0, 1, 12), "en")
+    .find(({ id }) => id === "bahai");
+  assert.match(january.date, /183 B\.E\.$/u);
+  assert.equal(
+    january.detail,
     "183\u00a0BE is the 12th year (Javáb) of the 10th Váḥid of the 1st Kull-i-S͟hayʼ",
   );
 
