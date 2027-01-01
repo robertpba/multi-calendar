@@ -1,4 +1,4 @@
-const CACHE_NAME = "multi-calendar-v8";
+const CACHE_NAME = "multi-calendar-v9";
 const APP_SHELL = [
   "./",
   "./index.html",

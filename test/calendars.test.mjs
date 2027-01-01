@@ -46,15 +46,17 @@ test("renders native-script date lines for calendars with established locales", 
   assert.match(rows.get("julian").nativeDate, /Decembris/u);
 });
 
-test("orders the Persian, Badí‘, Chinese, and Taiwanese cards as requested", () => {
+test("orders the Badí‘, Persian, Chinese, and Taiwanese cards as requested", () => {
   const rows = formatCalendarDates(new Date(2027, 0, 1, 12), "en");
   assert.deepEqual(rows.slice(0, 4).map(({ id }) => id), [
-    "persian", "bahai", "chinese", "taiwanese",
+    "bahai", "persian", "chinese", "taiwanese",
   ]);
-  assert.equal(rows[0].date, "Friday, 11 Dey 1405 SH");
-  assert.equal(rows[1].date.startsWith("Istiqlál"), true);
-  assert.equal(rows[0].nativeDate, "جمعه، ۱۱ دی ۱۴۰۵ ه‍.ش.");
+  assert.equal(rows[1].date, "Friday, 11 Dey 1405 SH");
+  assert.equal(rows[0].date.startsWith("Istiqlál"), true);
+  assert.equal(rows[1].nativeDate, "جمعه، ۱۱ دی ۱۴۰۵ ه‍.ش.");
+  assert.equal(rows[2].date, "Friday, 24 Eleventh Month, 2026 (bing-wu)");
   assert.equal(rows[2].nativeDate, "2026丙午年十一月二十四日，星期五");
+  assert.equal(rows[3].date, "Friday, 1 January, 116 Minguo");
   assert.equal(rows[3].nativeDate, "民國116年1月1日，星期五");
   assert.equal(rows.find(({ id }) => id === "islamic").date, "Friday, 23 Rajab 1448 AH");
   assert.equal(rows.find(({ id }) => id === "islamic").nativeDate, "الجمعة، ٢٣ رجب ١٤٤٨ هـ");
